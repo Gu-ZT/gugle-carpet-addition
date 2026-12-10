@@ -7,8 +7,8 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import dev.dubhe.gugle.carpet.GcaSetting;
+import dev.dubhe.gugle.carpet.entry.PermissionLevel;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.server.commands.TransferCommand;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -49,6 +49,6 @@ abstract class TransferCommandMixin {
         ArgumentType<T> argumentType,
         Operation<RequiredArgumentBuilder<CommandSourceStack, T>> original
     ) {
-        return original.call(string, argumentType).requires(Commands.hasPermission(Commands.LEVEL_ADMINS));
+        return original.call(string, argumentType).requires(PermissionLevel.ADMINS::hasPermission);
     }
 }

@@ -8,6 +8,7 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import dev.dubhe.gugle.carpet.GcaSetting;
 import dev.dubhe.gugle.carpet.config.GcaConfig;
 import dev.dubhe.gugle.carpet.entry.NameBooleanInfo;
+import dev.dubhe.gugle.carpet.entry.PermissionLevel;
 import dev.dubhe.gugle.carpet.entry.PlayerGameProfileCache;
 import dev.dubhe.gugle.carpet.tools.ModCommands;
 import dev.dubhe.gugle.carpet.util.CommandUtil;
@@ -41,13 +42,7 @@ public class WlistCommand {
                 .executes(WlistCommand::list)
                 .then(
                     Commands.literal("permission")
-                        .requires(stack ->
-                            //#if MC>=12111
-                            //$$ Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(stack)
-                            //#else
-                            stack.hasPermission(Commands.LEVEL_GAMEMASTERS)
-                            //#endif
-                        )
+                        .requires(PermissionLevel.GAMEMASTERS::hasPermission)
                         .then(
                             Commands.literal("add")
                                 .then(
