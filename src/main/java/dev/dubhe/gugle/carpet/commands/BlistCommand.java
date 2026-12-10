@@ -1,7 +1,5 @@
 package dev.dubhe.gugle.carpet.commands;
 
-import carpet.utils.CommandHelper;
-
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -10,12 +8,16 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import dev.dubhe.gugle.carpet.GcaSetting;
 import dev.dubhe.gugle.carpet.config.GcaConfig;
 import dev.dubhe.gugle.carpet.entry.NameBooleanInfo;
-import dev.dubhe.gugle.carpet.entry.PermissionLevel;
+import dev.dubhe.gugle.carpet.entry.PermissionLevelDelegate;
 import dev.dubhe.gugle.carpet.entry.PlayerGameProfileCache;
 import dev.dubhe.gugle.carpet.tools.ModCommands;
 import dev.dubhe.gugle.carpet.util.CommandUtil;
 import dev.dubhe.gugle.carpet.util.PermissionUtil;
 import net.minecraft.commands.CommandSourceStack;
+//#if MC >= 260400
+//$$ import net.minecraft.commands.suggestions.SuggestionContext;
+//$$ import net.minecraft.commands.suggestions.SuggestionProviders;
+//#endif
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.GameProfileArgument;
@@ -39,14 +41,11 @@ public class BlistCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
             ModCommands.root(dispatcher, "blist")
-                .requires(stack -> CommandHelper.canUseCommand(stack, GcaSetting.commandBlist) && PermissionUtil.hasPermission(
-                    BLIST_PERMISSION_CONFIG,
-                    stack
-                ))
+                .requires(PermissionUtil.configPermission(() -> GcaSetting.commandBlist, () -> BLIST_PERMISSION_CONFIG))
                 .executes(BlistCommand::list)
                 .then(
                     Commands.literal("permission")
-                        .requires(PermissionLevel.GAMEMASTERS::hasPermission)
+                        .requires(PermissionLevelDelegate.GAMEMASTERS.predicate())
                         .then(
                             Commands.literal("add")
                                 .then(
@@ -77,13 +76,13 @@ public class BlistCommand {
                     Commands.literal("remove")
                         .then(
                             Commands.argument("targets", GameProfileArgument.gameProfile())
-                                .suggests((commandContext, suggestionsBuilder) -> SharedSuggestionProvider.suggest(
-                                    commandContext.getSource()
-                                        .getServer()
-                                        .getPlayerList()
-                                        .getBans()
-                                        .getUserList(), suggestionsBuilder
-                                ))
+                                //#if MC >= 260400
+                                //$$ .suggests(SuggestionProviders.serverOnly((server, context, builder) ->
+                                //$$     SuggestionContext.suggest(server.getPlayerList().getBans().getUserList(), builder)))
+                                //#else
+                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                                    context.getSource().getServer().getPlayerList().getBans().getUserList(), builder))
+                                //#endif
                                 .executes(BlistCommand::remove)
                         )
                 )

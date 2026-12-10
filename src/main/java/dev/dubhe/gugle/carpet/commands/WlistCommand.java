@@ -1,6 +1,5 @@
 package dev.dubhe.gugle.carpet.commands;
 
-import carpet.utils.CommandHelper;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -8,16 +7,21 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import dev.dubhe.gugle.carpet.GcaSetting;
 import dev.dubhe.gugle.carpet.config.GcaConfig;
 import dev.dubhe.gugle.carpet.entry.NameBooleanInfo;
-import dev.dubhe.gugle.carpet.entry.PermissionLevel;
+import dev.dubhe.gugle.carpet.entry.PermissionLevelDelegate;
 import dev.dubhe.gugle.carpet.entry.PlayerGameProfileCache;
 import dev.dubhe.gugle.carpet.tools.ModCommands;
 import dev.dubhe.gugle.carpet.util.CommandUtil;
 import dev.dubhe.gugle.carpet.util.PermissionUtil;
 import net.minecraft.commands.CommandSourceStack;
+//#if MC >= 260400
+//$$ import net.minecraft.commands.suggestions.SuggestionContext;
+//$$ import net.minecraft.commands.suggestions.SuggestionProviders;
+//#endif
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.server.players.UserWhiteList;
 import net.minecraft.server.players.UserWhiteListEntry;
@@ -35,14 +39,11 @@ public class WlistCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
             ModCommands.root(dispatcher, "wlist")
-                .requires(stack -> CommandHelper.canUseCommand(stack, GcaSetting.commandWlist) && PermissionUtil.hasPermission(
-                    WLIST_PERMISSION_CONFIG,
-                    stack
-                ))
+                .requires(PermissionUtil.configPermission(() -> GcaSetting.commandWlist, () -> WLIST_PERMISSION_CONFIG))
                 .executes(WlistCommand::list)
                 .then(
                     Commands.literal("permission")
-                        .requires(PermissionLevel.GAMEMASTERS::hasPermission)
+                        .requires(PermissionLevelDelegate.GAMEMASTERS.predicate())
                         .then(
                             Commands.literal("add")
                                 .then(
@@ -62,8 +63,13 @@ public class WlistCommand {
                     Commands.literal("add")
                         .then(
                             Commands.argument("targets", GameProfileArgument.gameProfile())
-                                .suggests((commandContext, suggestionsBuilder) -> {
-                                    PlayerList playerList = commandContext.getSource().getServer().getPlayerList();
+                                //#if MC >= 260400
+                                //$$ .suggests(SuggestionProviders.serverOnly((server, context, suggestionsBuilder) -> {
+                                //#else
+                                .suggests((context, suggestionsBuilder) -> {
+                                    MinecraftServer server = context.getSource().getServer();
+                                //#endif
+                                    PlayerList playerList = server.getPlayerList();
                                     return SharedSuggestionProvider.suggest(
                                         playerList.getPlayers()
                                             .stream()
@@ -72,7 +78,11 @@ public class WlistCommand {
                                             .map(player -> player.getGameProfile().getName()),
                                         suggestionsBuilder
                                     );
+                                //#if MC >= 260400
+                                //$$ }))
+                                //#else
                                 })
+                                //#endif
                                 .executes(WlistCommand::add)
                         )
                 )
@@ -80,12 +90,13 @@ public class WlistCommand {
                     Commands.literal("remove")
                         .then(
                             Commands.argument("targets", GameProfileArgument.gameProfile())
-                                .suggests((commandContext, suggestionsBuilder) -> SharedSuggestionProvider.suggest(
-                                    commandContext.getSource()
-                                        .getServer()
-                                        .getPlayerList()
-                                        .getWhiteListNames(), suggestionsBuilder
-                                ))
+                                //#if MC >= 260400
+                                //$$ .suggests(SuggestionProviders.serverOnly((server, context, builder) ->
+                                //$$     SuggestionContext.suggest(server.getPlayerList().getWhiteListNames(), builder)))
+                                //#else
+                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                                    context.getSource().getServer().getPlayerList().getWhiteListNames(), builder))
+                                //#endif
                                 .executes(WlistCommand::remove)
                         )
                 )

@@ -2,22 +2,27 @@ package dev.dubhe.gugle.carpet.entry;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.server.permissions.PermissionCheck;
 
-public enum PermissionLevel {
+import java.util.function.Predicate;
+
+public enum PermissionLevelDelegate {
     ALL(Commands.LEVEL_ALL),
     MODERATORS(Commands.LEVEL_MODERATORS),
     GAMEMASTERS(Commands.LEVEL_GAMEMASTERS),
     ADMINS(Commands.LEVEL_ADMINS),
     OWNERS(Commands.LEVEL_OWNERS);
 
-    PermissionLevel(PermissionCheck level) {
+    PermissionLevelDelegate(int level) {
         this.level = level;
     }
 
-    private final PermissionCheck level;
+    private final int level;
+
+    public Predicate<CommandSourceStack> predicate() {
+        return this::hasPermission;
+    }
 
     public boolean hasPermission(CommandSourceStack source) {
-        return this.level.check(source.permissions());
+        return source.hasPermission(this.level);
     }
 }

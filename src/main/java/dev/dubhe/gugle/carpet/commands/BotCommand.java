@@ -12,6 +12,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.CommandNode;
@@ -28,6 +29,9 @@ import dev.dubhe.gugle.carpet.util.CommandUtil;
 import dev.dubhe.gugle.carpet.util.IdUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
+//#if MC >= 260400
+//$$ import net.minecraft.commands.suggestions.SuggestionProviders;
+//#endif
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -61,8 +65,15 @@ public class BotCommand {
     private static final String CONTROLLER_GLOBAL_KEY = "__$#GCA#$GlObAl$#__";
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        //#if MC >= 260400
+        //$$ SuggestionProvider<CommandSourceStack> actionSuggestions = SuggestionProviders.serverOnly(BotCommand::suggestActions);
+        //#else
+        SuggestionProvider<CommandSourceStack> actionSuggestions =
+            (context, builder) -> suggestActions(context.getSource().getServer(), context, builder);
+        //#endif
+
         dispatcher.register(ModCommands.root(dispatcher, "bot")
-            .requires(stack -> CommandHelper.canUseCommand(stack, GcaSetting.commandBot))
+            .requires(CommandUtil.commandPermission(() -> GcaSetting.commandBot))
             .executes(BotCommand::list)
             .then(literal("list")
                 .executes(BotCommand::list)
@@ -79,13 +90,13 @@ public class BotCommand {
             )
             .then(literal("load")
                 .then(argument("player", StringArgumentType.string())
-                    .suggests(BOT_CONFIG::suggestKeys)
+                    .suggests(BOT_CONFIG.suggestKeys())
                     .executes(BotCommand::load)
                 )
             )
             .then(literal("remove")
                 .then(argument("player", StringArgumentType.string())
-                    .suggests(BOT_CONFIG::suggestKeys)
+                    .suggests(BOT_CONFIG.suggestKeys())
                     .executes(BotCommand::remove)
                 )
             )
@@ -120,45 +131,45 @@ public class BotCommand {
                 )
                 .then(literal("add")
                     .then(argument("bot", StringArgumentType.string())
-                        .suggests(BOT_CONFIG::suggestKeys)
+                        .suggests(BOT_CONFIG.suggestKeys())
                         .then(argument("group", StringArgumentType.greedyString())
-                            .suggests(BOT_GROUP_CONFIG::suggestKeys)
+                            .suggests(BOT_GROUP_CONFIG.suggestKeys())
                             .executes(BotCommand::groupAddBot)
                         )
                     )
                 )
                 .then(literal("remove")
                     .then(argument("bot", StringArgumentType.string())
-                        .suggests(BOT_CONFIG::suggestKeys)
+                        .suggests(BOT_CONFIG.suggestKeys())
                         .then(argument("group", StringArgumentType.greedyString())
-                            .suggests(BOT_GROUP_CONFIG::suggestKeys)
+                            .suggests(BOT_GROUP_CONFIG.suggestKeys())
                             .executes(BotCommand::groupRemoveBot)
                         )
                     )
                 )
                 .then(literal("load")
                     .then(argument("group", StringArgumentType.greedyString())
-                        .suggests(BOT_GROUP_CONFIG::suggestKeys)
+                        .suggests(BOT_GROUP_CONFIG.suggestKeys())
                         .executes(BotCommand::groupLoadBot)
                     )
                 )
                 .then(literal("unload")
                     .then(argument("group", StringArgumentType.greedyString())
-                        .suggests(BOT_GROUP_CONFIG::suggestKeys)
+                        .suggests(BOT_GROUP_CONFIG.suggestKeys())
                         .executes(BotCommand::groupUnloadBot)
                     )
                 )
                 .then(literal("info")
                     .then(argument("group", StringArgumentType.greedyString())
-                        .suggests(BOT_GROUP_CONFIG::suggestKeys)
+                        .suggests(BOT_GROUP_CONFIG.suggestKeys())
                         .executes(BotCommand::groupInfo)
                     )
                 )
             )
             .then(literal("action")
-                .requires(stack -> CommandHelper.canUseCommand(stack, GcaSetting.commandBotAction))
+                .requires(CommandUtil.commandPermission(() -> GcaSetting.commandBotAction))
                 .then(argument("player", StringArgumentType.string())
-                    .suggests(BOT_CONFIG::suggestKeys)
+                    .suggests(BOT_CONFIG.suggestKeys())
                     .executes(BotCommand::actionList)
                     .then(literal("list")
                         .executes(BotCommand::actionList)
@@ -171,14 +182,14 @@ public class BotCommand {
                     )
                     .then(literal("remove")
                         .then(argument("id", LongArgumentType.longArg())
-                            .suggests(BotCommand::suggestActions)
+                            .suggests(actionSuggestions)
                             .executes(BotCommand::actionRemove)
                         )
                     )
                     .then(literal("startup")
                         .then(literal("toggle")
                             .then(argument("id", LongArgumentType.longArg())
-                                .suggests(BotCommand::suggestActions)
+                                .suggests(actionSuggestions)
                                 .executes(BotCommand::actionStartupToggle)
                                 .then(argument("value", BoolArgumentType.bool())
                                     .executes(BotCommand::actionStartupToggle)
@@ -192,12 +203,12 @@ public class BotCommand {
                 )
             )
             .then(literal("controller")
-                .requires(stack -> CommandHelper.canUseCommand(stack, GcaSetting.commandBotController))
+                .requires(CommandUtil.commandPermission(() -> GcaSetting.commandBotController))
                 .executes(BotCommand::controllerList)
                 .then(literal("list")
                     .executes(BotCommand::controllerList)
                     .then(argument("player", StringArgumentType.string())
-                        .suggests(BOT_CONFIG::suggestKeys)
+                        .suggests(BOT_CONFIG.suggestKeys())
                         .executes(BotCommand::controllerList)
                     )
                 )
@@ -205,7 +216,7 @@ public class BotCommand {
                 .then(literal("player")
                     .then(controllerOperator(
                         argument("player", StringArgumentType.string())
-                            .suggests(BOT_CONFIG::suggestKeys),
+                            .suggests(BOT_CONFIG.suggestKeys()),
                         dispatcher
                     ))
                 )
@@ -225,7 +236,11 @@ public class BotCommand {
                     .executes(BotCommand::controllerClear)
                 )
                 .then(argument("slot", IntegerArgumentType.integer(3, 26))
+                    //#if MC >= 260400
+                    //$$ .suggests(SuggestionProviders.serverOnly((server, context, builder) -> CommandUtil.suggestRange(builder, 3, 26)))
+                    //#else
                     .suggests((context, builder) -> CommandUtil.suggestRange(builder, 3, 26))
+                    //#endif
                     .executes(BotCommand::controllerClear)
                 )
             )
@@ -258,10 +273,12 @@ public class BotCommand {
     }
 
     private static CompletableFuture<Suggestions> suggestActions(
-        final CommandContext<CommandSourceStack> context,
+        final MinecraftServer server,
+        final CommandContext<?> context,
         final SuggestionsBuilder builder
     ) {
-        tryInit(context);
+        BOT_CONFIG.tryInit(server);
+        BOT_GROUP_CONFIG.tryInit(server);
         String name = StringArgumentType.getString(context, "player");
         BotInfo bot = BOT_CONFIG.get(name);
         List<String> actionIds = bot == null ?

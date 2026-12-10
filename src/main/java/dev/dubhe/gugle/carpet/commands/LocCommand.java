@@ -1,6 +1,5 @@
 package dev.dubhe.gugle.carpet.commands;
 
-import carpet.utils.CommandHelper;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -41,7 +40,7 @@ public class LocCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
             ModCommands.root(dispatcher, "loc")
-                .requires(stack -> CommandHelper.canUseCommand(stack, GcaSetting.commandLoc))
+                .requires(CommandUtil.commandPermission(() -> GcaSetting.commandLoc))
                 .executes(LocCommand::list)
                 .then(literal("add")
                     .then(locAppendCommand())
@@ -54,13 +53,13 @@ public class LocCommand {
                 )
                 .then(literal("remove")
                     .then(argument("id", LongArgumentType.longArg())
-                        .suggests(LOCATION_CONFIG::suggestKeys)
+                        .suggests(LOCATION_CONFIG.suggestKeys())
                         .executes(LocCommand::remove)
                     )
                 )
                 .then(literal("info")
                     .then(argument("id", LongArgumentType.longArg())
-                        .suggests(LOCATION_CONFIG::suggestKeys)
+                        .suggests(LOCATION_CONFIG.suggestKeys())
                         .executes(LocCommand::info)
                     )
                 )

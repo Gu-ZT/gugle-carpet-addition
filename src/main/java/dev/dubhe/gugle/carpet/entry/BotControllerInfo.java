@@ -1,9 +1,7 @@
 package dev.dubhe.gugle.carpet.entry;
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import dev.dubhe.gugle.carpet.GcaExtension;
 import dev.dubhe.gugle.carpet.config.IComponentNode;
 import dev.dubhe.gugle.carpet.config.IConfigNode;
 import dev.dubhe.gugle.carpet.util.ComponentUtil;
@@ -74,11 +72,7 @@ public record BotControllerInfo(
             MinecraftServer server = player.level().getServer();
             String name = player.getGameProfile().getName();
             String command = this.command(name);
-            try {
-                server.getCommands().getDispatcher().execute(command, server.createCommandSourceStack());
-            } catch (CommandSyntaxException e) {
-                GcaExtension.LOGGER.warn("Failed to execute command {} for bot {}: {}", command, name, e.getMessage());
-            }
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command);
         }
     }
 

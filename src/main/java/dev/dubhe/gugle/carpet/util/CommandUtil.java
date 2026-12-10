@@ -1,10 +1,11 @@
 package dev.dubhe.gugle.carpet.util;
 
+import carpet.utils.CommandHelper;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import dev.dubhe.gugle.carpet.entry.PermissionLevel;
+import dev.dubhe.gugle.carpet.GcaSetting;
 import dev.dubhe.gugle.carpet.entry.PlayerGameProfileCache;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -13,6 +14,7 @@ import net.minecraft.commands.arguments.GameProfileArgument;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
@@ -47,6 +49,14 @@ public class CommandUtil {
     public static CompletableFuture<Suggestions> suggestRange(SuggestionsBuilder builder, int min, int max) {
         List<String> nums = IntStream.rangeClosed(min, max).mapToObj(Integer::toString).toList();
         return SharedSuggestionProvider.suggest(nums, builder);
+    }
+
+    public static Predicate<CommandSourceStack> commandPermission(Supplier<Object> commandLevel) {
+        //#if MC < 260400
+        return stack -> CommandHelper.canUseCommand(stack, commandLevel.get());
+        //#else
+        //$$ return CommandHelper.commandPermission(commandLevel);
+        //#endif
     }
 
     @FunctionalInterface
