@@ -14,10 +14,6 @@ import dev.dubhe.gugle.carpet.tools.ModCommands;
 import dev.dubhe.gugle.carpet.util.CommandUtil;
 import dev.dubhe.gugle.carpet.util.PermissionUtil;
 import net.minecraft.commands.CommandSourceStack;
-//#if MC >= 260400
-//$$ import net.minecraft.commands.suggestions.SuggestionContext;
-//$$ import net.minecraft.commands.suggestions.SuggestionProviders;
-//#endif
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.GameProfileArgument;
@@ -76,13 +72,8 @@ public class BlistCommand {
                     Commands.literal("remove")
                         .then(
                             Commands.argument("targets", GameProfileArgument.gameProfile())
-                                //#if MC >= 260400
-                                //$$ .suggests(SuggestionProviders.serverOnly((server, context, builder) ->
-                                //$$     SuggestionContext.suggest(server.getPlayerList().getBans().getUserList(), builder)))
-                                //#else
-                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                    context.getSource().getServer().getPlayerList().getBans().getUserList(), builder))
-                                //#endif
+                                .suggests(CommandUtil.suggest((server, context, builder) ->
+                                    SharedSuggestionProvider.suggest(server.getPlayerList().getBans().getUserList(), builder)))
                                 .executes(BlistCommand::remove)
                         )
                 )

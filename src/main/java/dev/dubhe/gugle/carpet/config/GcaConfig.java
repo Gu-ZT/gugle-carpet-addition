@@ -10,11 +10,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import dev.dubhe.gugle.carpet.GcaExtension;
+import dev.dubhe.gugle.carpet.util.CommandUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
-//#if MC >= 260400
-//$$ import net.minecraft.commands.suggestions.SuggestionProviders;
-//#endif
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 
@@ -132,19 +130,10 @@ public class GcaConfig<T extends IConfigNode> {
     }
 
     public SuggestionProvider<CommandSourceStack> suggestKeys() {
-        //#if MC >= 260400
-        //$$ return SuggestionProviders.serverOnly((server, context, builder) -> {
-        //#else
-        return (context, builder) -> {
-            MinecraftServer server = context.getSource().getServer();
-        //#endif
+        return CommandUtil.suggest((server, context, builder) -> {
             this.tryInit(server);
             return SharedSuggestionProvider.suggest(this.contents.keySet(), builder);
-        //#if MC >= 260400
-        //$$ });
-        //#else
-        };
-        //#endif
+        });
     }
 
     private Path getFilePath() {

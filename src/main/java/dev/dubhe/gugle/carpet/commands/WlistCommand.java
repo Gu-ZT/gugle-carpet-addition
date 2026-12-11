@@ -13,15 +13,10 @@ import dev.dubhe.gugle.carpet.tools.ModCommands;
 import dev.dubhe.gugle.carpet.util.CommandUtil;
 import dev.dubhe.gugle.carpet.util.PermissionUtil;
 import net.minecraft.commands.CommandSourceStack;
-//#if MC >= 260400
-//$$ import net.minecraft.commands.suggestions.SuggestionContext;
-//$$ import net.minecraft.commands.suggestions.SuggestionProviders;
-//#endif
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.server.players.UserWhiteList;
 import net.minecraft.server.players.UserWhiteListEntry;
@@ -63,12 +58,7 @@ public class WlistCommand {
                     Commands.literal("add")
                         .then(
                             Commands.argument("targets", GameProfileArgument.gameProfile())
-                                //#if MC >= 260400
-                                //$$ .suggests(SuggestionProviders.serverOnly((server, context, suggestionsBuilder) -> {
-                                //#else
-                                .suggests((context, suggestionsBuilder) -> {
-                                    MinecraftServer server = context.getSource().getServer();
-                                //#endif
+                                .suggests(CommandUtil.suggest((server, context, builder) -> {
                                     PlayerList playerList = server.getPlayerList();
                                     return SharedSuggestionProvider.suggest(
                                         playerList.getPlayers()
@@ -76,13 +66,9 @@ public class WlistCommand {
                                             .filter(player -> !playerList.getWhiteList()
                                                 .isWhiteListed(PlayerGameProfileCache.of(player).profile()))
                                             .map(player -> player.getGameProfile().getName()),
-                                        suggestionsBuilder
+                                        builder
                                     );
-                                //#if MC >= 260400
-                                //$$ }))
-                                //#else
-                                })
-                                //#endif
+                                }))
                                 .executes(WlistCommand::add)
                         )
                 )
@@ -90,13 +76,8 @@ public class WlistCommand {
                     Commands.literal("remove")
                         .then(
                             Commands.argument("targets", GameProfileArgument.gameProfile())
-                                //#if MC >= 260400
-                                //$$ .suggests(SuggestionProviders.serverOnly((server, context, builder) ->
-                                //$$     SuggestionContext.suggest(server.getPlayerList().getWhiteListNames(), builder)))
-                                //#else
-                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                    context.getSource().getServer().getPlayerList().getWhiteListNames(), builder))
-                                //#endif
+                                .suggests(CommandUtil.suggest((server, context, builder) ->
+                                    SharedSuggestionProvider.suggest(server.getPlayerList().getWhiteListNames(), builder)))
                                 .executes(WlistCommand::remove)
                         )
                 )
