@@ -1,19 +1,24 @@
 package dev.dubhe.gugle.carpet.util;
 
+import carpet.utils.CommandHelper;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.dubhe.gugle.carpet.entry.PlayerGameProfileCache;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.server.MinecraftServer;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
-import java.util.stream.IntStream;
+//#if MC >= 260400
+//$$ import net.minecraft.commands.suggestions.SuggestionProviders;
+//#endif
 
 public class CommandUtil {
 
@@ -43,9 +48,25 @@ public class CommandUtil {
         }
     }
 
-    public static CompletableFuture<Suggestions> suggestRange(SuggestionsBuilder builder, int min, int max) {
-        List<String> nums = IntStream.rangeClosed(min, max).mapToObj(Integer::toString).toList();
-        return SharedSuggestionProvider.suggest(nums, builder);
+    public static SuggestionProvider<CommandSourceStack> suggest(ServerSuggestionProvider provider) {
+        //#if MC >= 260400
+        //$$ return SuggestionProviders.serverOnly(provider::getSuggestions);
+        //#else
+        return (context, builder) -> provider.getSuggestions(context.getSource().getServer(), context, builder);
+        //#endif
+    }
+
+    public static Predicate<CommandSourceStack> commandPermission(Supplier<Object> commandLevel) {
+        //#if MC < 260400
+        return stack -> CommandHelper.canUseCommand(stack, commandLevel.get());
+        //#else
+        //$$ return CommandHelper.commandPermission(commandLevel);
+        //#endif
+    }
+
+    @FunctionalInterface
+    public interface ServerSuggestionProvider {
+        CompletableFuture<Suggestions> getSuggestions(MinecraftServer server, CommandContext<?> context, SuggestionsBuilder builder) throws CommandSyntaxException;
     }
 
     @FunctionalInterface

@@ -4,8 +4,6 @@ import carpet.helpers.EntityPlayerActionPack;
 import carpet.patches.EntityPlayerMPFake;
 import carpet.patches.FakeClientConnection;
 import com.mojang.authlib.GameProfile;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import dev.dubhe.gugle.carpet.GcaExtension;
 import dev.dubhe.gugle.carpet.entry.BotExecutorInfo;
 import dev.dubhe.gugle.carpet.entry.BotInfo;
 import dev.dubhe.gugle.carpet.mixin.EntityInvoker;
@@ -63,14 +61,10 @@ public class BotSpawnUtil {
         }
 
         for (BotExecutorInfo startup : startups) {
-            try {
-                server.getCommands().getDispatcher().execute(
-                    startup.command(bot.name()).substring(1),
-                    instance.createCommandSourceStack()
-                );
-            } catch (CommandSyntaxException e) {
-                GcaExtension.LOGGER.warn("Failed to execute startup action {} for bot {}: {}", startup.desc(), bot.name(), e.getMessage());
-            }
+            server.getCommands().performPrefixedCommand(
+                instance.createCommandSourceStack(),
+                startup.command(bot.name())
+            );
         }
     }
 

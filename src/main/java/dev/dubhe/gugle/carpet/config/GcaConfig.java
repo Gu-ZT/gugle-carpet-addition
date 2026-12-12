@@ -5,12 +5,12 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import dev.dubhe.gugle.carpet.GcaExtension;
+import dev.dubhe.gugle.carpet.util.CommandUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.server.MinecraftServer;
@@ -25,7 +25,6 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 public class GcaConfig<T extends IConfigNode> {
@@ -35,10 +34,12 @@ public class GcaConfig<T extends IConfigNode> {
     private final Map<String, T> contents = new LinkedHashMap<>();
     @Nullable
     private MinecraftServer server;
+    private final String name;
     private final String filename;
     private final Codec<Map<String, T>> codec;
 
     private GcaConfig(String name, Codec<T> codec) {
+        this.name = name;
         this.filename = name + ".json";
         this.codec = Codec.unboundedMap(Codec.STRING, codec);
     }
@@ -101,6 +102,10 @@ public class GcaConfig<T extends IConfigNode> {
         return this.server;
     }
 
+    public String name() {
+        return this.name;
+    }
+
     public void tryInit(CommandContext<CommandSourceStack> context) {
         MinecraftServer server = context.getSource().getServer();
         this.tryInit(server);
@@ -124,12 +129,11 @@ public class GcaConfig<T extends IConfigNode> {
         }
     }
 
-    public CompletableFuture<Suggestions> suggestKeys(
-        final CommandContext<CommandSourceStack> context,
-        final SuggestionsBuilder builder
-    ) {
-        this.tryInit(context);
-        return SharedSuggestionProvider.suggest(this.contents.keySet(), builder);
+    public SuggestionProvider<CommandSourceStack> suggestKeys() {
+        return CommandUtil.suggest((server, context, builder) -> {
+            this.tryInit(server);
+            return SharedSuggestionProvider.suggest(this.contents.keySet(), builder);
+        });
     }
 
     private Path getFilePath() {

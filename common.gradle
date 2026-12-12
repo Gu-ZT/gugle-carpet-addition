@@ -86,10 +86,7 @@ JavaVersion MIXIN_COMPATIBILITY_LEVEL = TARGET_JAVA_VERSION
 
 repositories {
     mavenLocal()
-    maven {
-        name 'mavenCentral'
-        url 'https://repo1.maven.org/maven2/'
-    }
+    mavenCentral()
     maven {
         name 'MasaMaven'
         url 'https://masa.dy.fi/maven'

@@ -1,6 +1,5 @@
 package dev.dubhe.gugle.carpet.commands;
 
-import carpet.utils.CommandHelper;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
@@ -12,6 +11,7 @@ import dev.dubhe.gugle.carpet.GcaSetting;
 import dev.dubhe.gugle.carpet.config.GcaConfig;
 import dev.dubhe.gugle.carpet.entry.PageInfo;
 import dev.dubhe.gugle.carpet.entry.TodoInfo;
+import dev.dubhe.gugle.carpet.util.CommandUtil;
 import dev.dubhe.gugle.carpet.util.IdUtil;
 import dev.dubhe.gugle.carpet.tools.ModCommands;
 import net.minecraft.commands.CommandSourceStack;
@@ -26,7 +26,7 @@ public class TodoCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
             ModCommands.root(dispatcher, "todo")
-                .requires(stack -> CommandHelper.canUseCommand(stack, GcaSetting.commandTodo))
+                .requires(CommandUtil.commandPermission(() -> GcaSetting.commandTodo))
                 .executes(TodoCommand::list)
                 .then(
                     Commands.literal("add")
@@ -39,7 +39,7 @@ public class TodoCommand {
                     Commands.literal("remove")
                         .then(
                             Commands.argument("id", LongArgumentType.longArg())
-                                .suggests(TODO_CONFIG::suggestKeys)
+                                .suggests(TODO_CONFIG.suggestKeys())
                                 .executes(TodoCommand::remove)
                         )
                 )
@@ -55,7 +55,7 @@ public class TodoCommand {
                     Commands.literal("success")
                         .then(
                             Commands.argument("id", LongArgumentType.longArg())
-                                .suggests(TODO_CONFIG::suggestKeys)
+                                .suggests(TODO_CONFIG.suggestKeys())
                                 .executes(TodoCommand::success)
                                 .then(
                                     Commands.argument("success", BoolArgumentType.bool())

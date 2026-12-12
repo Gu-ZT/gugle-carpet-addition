@@ -40,7 +40,7 @@ preprocess {
     mc12111.link(mc260100, file('versions/mapping-1.21.11-26.1.txt'))
     mc260100.link(mc260200, null)
     mc260200.link(mc260300, null)
-    mc260300.link(mc260400, null)
+    mc260300.link(mc260400, file('versions/mapping-26.3-26.4.txt'))
 
     for (final def node in getNodes()) {
         def proj = findProject(node.project)

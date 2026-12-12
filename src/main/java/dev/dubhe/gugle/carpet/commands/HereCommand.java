@@ -1,12 +1,12 @@
 package dev.dubhe.gugle.carpet.commands;
 
-import carpet.utils.CommandHelper;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import dev.dubhe.gugle.carpet.GcaSetting;
 import dev.dubhe.gugle.carpet.GcaValidators;
 import dev.dubhe.gugle.carpet.tools.ModCommands;
+import dev.dubhe.gugle.carpet.util.CommandUtil;
 import dev.dubhe.gugle.carpet.util.PosUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.MutableComponent;
@@ -20,7 +20,7 @@ public class HereCommand {
         }
         dispatcher.register(
             ModCommands.root(dispatcher, "here")
-                .requires(stack -> CommandHelper.canUseCommand(stack, GcaSetting.commandHere))
+                .requires(CommandUtil.commandPermission(() -> GcaSetting.commandHere))
                 .executes(HereCommand::execute)
         );
     }

@@ -1,6 +1,5 @@
 package dev.dubhe.gugle.carpet.commands;
 
-import carpet.utils.CommandHelper;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -8,6 +7,7 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import dev.dubhe.gugle.carpet.GcaSetting;
 import dev.dubhe.gugle.carpet.config.GcaConfig;
 import dev.dubhe.gugle.carpet.entry.NameBooleanInfo;
+import dev.dubhe.gugle.carpet.entry.PermissionLevelDelegate;
 import dev.dubhe.gugle.carpet.entry.PlayerGameProfileCache;
 import dev.dubhe.gugle.carpet.tools.ModCommands;
 import dev.dubhe.gugle.carpet.util.CommandUtil;
@@ -34,20 +34,11 @@ public class WlistCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
             ModCommands.root(dispatcher, "wlist")
-                .requires(stack -> CommandHelper.canUseCommand(stack, GcaSetting.commandWlist) && PermissionUtil.hasPermission(
-                    WLIST_PERMISSION_CONFIG,
-                    stack
-                ))
+                .requires(PermissionUtil.configPermission(() -> GcaSetting.commandWlist, () -> WLIST_PERMISSION_CONFIG))
                 .executes(WlistCommand::list)
                 .then(
                     Commands.literal("permission")
-                        .requires(stack ->
-                            //#if MC>=12111
-                            //$$ Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(stack)
-                            //#else
-                            stack.hasPermission(Commands.LEVEL_GAMEMASTERS)
-                            //#endif
-                        )
+                        .requires(PermissionLevelDelegate.GAMEMASTERS.predicate())
                         .then(
                             Commands.literal("add")
                                 .then(
@@ -67,17 +58,17 @@ public class WlistCommand {
                     Commands.literal("add")
                         .then(
                             Commands.argument("targets", GameProfileArgument.gameProfile())
-                                .suggests((commandContext, suggestionsBuilder) -> {
-                                    PlayerList playerList = commandContext.getSource().getServer().getPlayerList();
+                                .suggests(CommandUtil.suggest((server, context, builder) -> {
+                                    PlayerList playerList = server.getPlayerList();
                                     return SharedSuggestionProvider.suggest(
                                         playerList.getPlayers()
                                             .stream()
                                             .filter(player -> !playerList.getWhiteList()
                                                 .isWhiteListed(PlayerGameProfileCache.of(player).profile()))
                                             .map(player -> player.getGameProfile().getName()),
-                                        suggestionsBuilder
+                                        builder
                                     );
-                                })
+                                }))
                                 .executes(WlistCommand::add)
                         )
                 )
@@ -85,12 +76,8 @@ public class WlistCommand {
                     Commands.literal("remove")
                         .then(
                             Commands.argument("targets", GameProfileArgument.gameProfile())
-                                .suggests((commandContext, suggestionsBuilder) -> SharedSuggestionProvider.suggest(
-                                    commandContext.getSource()
-                                        .getServer()
-                                        .getPlayerList()
-                                        .getWhiteListNames(), suggestionsBuilder
-                                ))
+                                .suggests(CommandUtil.suggest((server, context, builder) ->
+                                    SharedSuggestionProvider.suggest(server.getPlayerList().getWhiteListNames(), builder)))
                                 .executes(WlistCommand::remove)
                         )
                 )
