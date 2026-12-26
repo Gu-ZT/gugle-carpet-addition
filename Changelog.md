@@ -1,1 +1,3 @@
-- Add support for the `Minecraft 26.4`
+- Fixed a command permission check conflict with Fabric API on Minecraft 26.4.x.
+- Switched custom command permissions to Carpet's permission checks.
+- Minecraft 26.4.x now requires Carpet 26.4.1 or later.
