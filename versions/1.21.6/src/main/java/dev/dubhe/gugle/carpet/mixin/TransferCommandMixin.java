@@ -8,17 +8,16 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import dev.dubhe.gugle.carpet.GcaSetting;
 import dev.dubhe.gugle.carpet.entry.PermissionLevelDelegate;
-//#if MC >= 260400
-//$$ import dev.dubhe.gugle.carpet.permission_check.BooleanPermissionCheck;
-//$$ import net.minecraft.commands.Commands;
-//$$ import net.minecraft.server.permissions.PermissionProviderCheck;
-//#endif
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.commands.TransferCommand;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.function.Predicate;
+
+//#if MC >= 260400
+//$$ import carpet.helpers.CommandSourceRequirement;
+//#endif
 
 @Mixin(TransferCommand.class)
 abstract class TransferCommandMixin {
@@ -35,15 +34,16 @@ abstract class TransferCommandMixin {
         Predicate<CommandSourceStack> predicate,
         Operation<T> original
     ) {
-        //#if MC >= 260400
-        //$$ if (predicate instanceof PermissionProviderCheck<?> check) {
-        //$$     return original.call(instance, Commands.hasPermission(new BooleanPermissionCheck(() -> GcaSetting.commandTransfer, check.test())));
-        //$$ }
-        //$$ return original.call(instance, predicate);
-        //#else
-        Predicate<CommandSourceStack> predicate1 = (stack) -> GcaSetting.commandTransfer || predicate.test(stack);
+        Predicate<CommandSourceStack> predicate1 =
+            //#if MC >= 260400
+            //$$ new CommandSourceRequirement<>(
+            //#endif
+            (source) -> GcaSetting.commandTransfer || predicate.test(source)
+            //#if MC >= 260400
+            //$$ )
+            //#endif
+            ;
         return original.call(instance, predicate1);
-        //#endif
     }
 
     @WrapOperation(

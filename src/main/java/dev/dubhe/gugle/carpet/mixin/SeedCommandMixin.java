@@ -13,12 +13,23 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.function.Predicate;
 
+//#if MC >= 260400
+//$$ import carpet.helpers.CommandSourceRequirement;
+//#endif
+
 @Mixin(SeedCommand.class)
 public class SeedCommandMixin {
     @WrapOperation(method = "register", at = @At(value = "INVOKE", target = "Lcom/mojang/brigadier/builder/LiteralArgumentBuilder;requires(Ljava/util/function/Predicate;)Lcom/mojang/brigadier/builder/ArgumentBuilder;", remap = false))
     private static ArgumentBuilder modify(LiteralArgumentBuilder instance, Predicate<CommandSourceStack> predicate, Operation<ArgumentBuilder> original) {
         Predicate<CommandSourceStack> permissionCheck = stack -> "vanilla".equals(GcaSetting.commandSeed) ?
             predicate.test(stack) : CommandHelper.canUseCommand(stack, GcaSetting.commandSeed);
-        return original.call(instance, permissionCheck);
+        return original.call(
+            instance,
+            //#if MC < 260400
+            permissionCheck
+            //#else
+            //$$ new CommandSourceRequirement<>(permissionCheck)
+            //#endif
+        );
     }
 }
