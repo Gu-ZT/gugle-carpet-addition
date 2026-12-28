@@ -11,7 +11,6 @@ import dev.dubhe.gugle.carpet.entry.PermissionLevelDelegate;
 import dev.dubhe.gugle.carpet.entry.PlayerGameProfileCache;
 import dev.dubhe.gugle.carpet.tools.ModCommands;
 import dev.dubhe.gugle.carpet.util.CommandUtil;
-import dev.dubhe.gugle.carpet.util.PermissionUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -34,7 +33,7 @@ public class WlistCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
             ModCommands.root(dispatcher, "wlist")
-                .requires(PermissionUtil.configPermission(() -> GcaSetting.commandWlist, () -> WLIST_PERMISSION_CONFIG))
+                .requires(CommandUtil.configPermission(() -> GcaSetting.commandWlist, () -> WLIST_PERMISSION_CONFIG))
                 .executes(WlistCommand::list)
                 .then(
                     Commands.literal("permission")

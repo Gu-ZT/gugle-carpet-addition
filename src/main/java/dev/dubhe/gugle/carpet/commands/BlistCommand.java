@@ -12,7 +12,6 @@ import dev.dubhe.gugle.carpet.entry.PermissionLevelDelegate;
 import dev.dubhe.gugle.carpet.entry.PlayerGameProfileCache;
 import dev.dubhe.gugle.carpet.tools.ModCommands;
 import dev.dubhe.gugle.carpet.util.CommandUtil;
-import dev.dubhe.gugle.carpet.util.PermissionUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -37,7 +36,7 @@ public class BlistCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
             ModCommands.root(dispatcher, "blist")
-                .requires(PermissionUtil.configPermission(() -> GcaSetting.commandBlist, () -> BLIST_PERMISSION_CONFIG))
+                .requires(CommandUtil.configPermission(() -> GcaSetting.commandBlist, () -> BLIST_PERMISSION_CONFIG))
                 .executes(BlistCommand::list)
                 .then(
                     Commands.literal("permission")

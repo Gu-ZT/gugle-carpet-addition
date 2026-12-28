@@ -140,6 +140,10 @@ dependencies {
         autoRuntimeOnly "maven.modrinth:carpet-tis-addition:${project.carpet_tis_addition_version}"
     }
 
+    if (project.hasProperty('fabric_api_version')) {
+        autoImplementation  "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    }
+
     // 引入包装器中的依赖
     includes.each {
         implementation it
@@ -177,7 +181,8 @@ processResources {
                 "id"               : project.mod_id,
                 "version"          : versionWithMC,
                 "name"             : project.archives_base_name,
-                "minecraft_support": project.minecraft_support_version
+                "minecraft_support": project.minecraft_support_version,
+                "carpet_support"   : project.hasProperty("carpet_support_version") ? project.carpet_support_version : '*'
         ])
     }
 }
