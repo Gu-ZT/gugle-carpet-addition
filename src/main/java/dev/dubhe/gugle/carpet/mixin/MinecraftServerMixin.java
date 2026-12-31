@@ -28,7 +28,7 @@ public class MinecraftServerMixin implements IFakeResident {
     @Unique
     private final MinecraftServer gca$server = (MinecraftServer) (Object) this;
     @Unique
-    private boolean gca$initiating = false;
+    private volatile boolean gca$initiating = false;
 
     @Inject(method = "loadLevel", at = @At("HEAD"))
     public void initResident(CallbackInfo ci) {
@@ -49,16 +49,16 @@ public class MinecraftServerMixin implements IFakeResident {
         //#if MC > 12001
         BotSpawnUtil.clear();
         //#endif
-        if (this.gca$Resident == null) return;
-        if (this.gca$server.isSingleplayer()) return;
-        this.gca$Resident.save();
+        this.saveGCAResidentOnShutdown();
     }
 
     @WrapOperation(method = "runServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;initServer()Z"))
     private boolean init(MinecraftServer instance, Operation<Boolean> original) {
         this.gca$initiating = true;
         boolean result = original.call(instance);
-        this.gca$initiating = false;
+        if (result) {
+            this.gca$initiating = false;
+        }
         return result;
     }
 
@@ -72,5 +72,16 @@ public class MinecraftServerMixin implements IFakeResident {
     @Nullable
     public FakePlayerResident getGCAResident() {
         return this.gca$Resident;
+    }
+
+    @SuppressWarnings("AddedMixinMembersNamePattern")
+    @Override
+    public void saveGCAResidentOnShutdown() {
+        if (this.gca$Resident == null) return;
+        if (this.gca$initiating) {
+            this.gca$Resident.markShutdown();
+            return;
+        }
+        this.gca$Resident.saveOnShutdown();
     }
 }

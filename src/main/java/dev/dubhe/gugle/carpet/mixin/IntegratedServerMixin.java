@@ -1,20 +1,30 @@
 package dev.dubhe.gugle.carpet.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.dubhe.gugle.carpet.api.inject.IFakeResident;
-import dev.dubhe.gugle.carpet.tools.player.FakePlayerResident;
 import net.minecraft.client.server.IntegratedServer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(IntegratedServer.class)
 public class IntegratedServerMixin {
-    @Inject(method = "halt", at = @At("HEAD"))
-    public void saveResident(boolean bl, CallbackInfo ci) {
-        if (((IntegratedServer) (Object) this).isRunning()) {
-            FakePlayerResident resident = ((IFakeResident) this).getGCAResident();
-            if (resident != null) resident.save();
-        }
+    @WrapOperation(
+        method = "halt",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/server/IntegratedServer;executeBlocking(Ljava/lang/Runnable;)V"
+        )
+    )
+    private void saveResident(IntegratedServer instance, Runnable runnable, Operation<Void> original) {
+        original.call(instance, (Runnable) () -> {
+            try {
+                if (instance.isRunning() && !instance.isStopped()) {
+                    ((IFakeResident) instance).saveGCAResidentOnShutdown();
+                }
+            } finally {
+                runnable.run();
+            }
+        });
     }
 }

@@ -10,10 +10,12 @@ import dev.dubhe.gugle.carpet.util.BotSpawnUtil;
 import net.minecraft.server.MinecraftServer;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class FakePlayerResident {
     private final GcaConfig<BotInfo> config;
     private final MinecraftServer server;
+    private final AtomicBoolean shutdownSaved = new AtomicBoolean(false);
 
     public FakePlayerResident(MinecraftServer server) {
         this.config = GcaConfig.create("residents", BotInfo.CODEC, false);
@@ -21,9 +23,24 @@ public class FakePlayerResident {
         this.config.tryInit(server);
     }
 
-    public void save() {
+    public synchronized void save() {
+        if (this.shutdownSaved.get()) return;
+        this.saveInternal();
+    }
+
+    public synchronized void saveOnShutdown() {
+        if (!this.shutdownSaved.compareAndSet(false, true)) return;
+        this.saveInternal();
+    }
+
+    public synchronized void markShutdown() {
+        this.shutdownSaved.set(true);
+    }
+
+    private void saveInternal() {
         GcaExtension.LOGGER.debug("Saving fake player resident...");
         if (!GcaSetting.fakePlayerResident) return;
+        if (this.server.getPlayerList() == null) return;
 
         List<BotInfo> bots = this.server.getPlayerList()
             .getPlayers()
