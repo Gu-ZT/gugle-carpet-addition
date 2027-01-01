@@ -7,4 +7,11 @@ import javax.annotation.Nullable;
 public interface IFakeResident {
     @Nullable
     FakePlayerResident getGCAResident();
+
+    default void saveGCAResidentOnShutdown() {
+        FakePlayerResident resident = this.getGCAResident();
+        if (resident != null) {
+            resident.saveOnShutdown();
+        }
+    }
 }
